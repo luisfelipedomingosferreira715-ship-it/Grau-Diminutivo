@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Jogo dos Diminutivos - 10 Fases</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #3a72a3, #3b7174);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+#game {
+  background: rgb(221, 221, 221);
+  width: 500px;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+  text-align: center;
+  position: relative;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+#topo {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  font-weight: bold;
+}
+
+#timerBar {
+  height: 10px;
+  background: #2c2c2c;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+#tempo {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(to right, #00c853, #ffeb3b, #d50000);
+  transition: width 1s linear;
+}
+
+#base {
+  font-size: 42px;
+  margin: 20px 0;
+  font-weight: bold;
+}
+
+#encaixe {
+  width: 200px;
+  height: 70px;
+  border: 3px dashed #3a6283;
+  margin: 20px auto;
+  line-height: 70px;
+  border-radius: 15px;
+  color: #2f6897;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+#encaixe.correto {
+  background: #c8e6c9;
+  border-color: #2e7d32;
+  color: #2e7d32;
+}
+
+#encaixe.errado {
+  background: #ffcdd2;
+  border-color: #831b1b;
+  color: #942e2e;
+}
+
+.sufixo {
+  display: inline-block;
+  padding: 12px 25px;
+  margin: 10px;
+  background: #a78214;
+  border-radius: 30px;
+  cursor: grab;
+  font-size: 18px;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+.sufixo:hover {
+  transform: scale(1.1);
+  background: #97640c;
+}
+
+#feedback {
+  font-size: 20px;
+  min-height: 30px;
+  margin-top: 15px;
+}
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  background: #355b7a;
+  color: rgb(138, 138, 138);
+  margin-top: 10px;
+  display: none;
+}
+
+button:hover {
+  background: #1976d2;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+<h1>🎮 Diminutivos</h1>
+
+<div id="topo">
+  <div id="fase"></div>
+  <div id="placar">⭐ 0</div>
+</div>
+
+<div id="timerBar">
+  <div id="tempo"></div>
+</div>
+
+<div id="base"></div>
+<div id="encaixe">Arraste aqui</div>
+<div id="opcoes"></div>
+
+<div id="feedback"></div>
+<button id="proxima">Próxima Fase</button>
+
+</div>
+
+<script>
+const fases = [
+  { base: "gat", correta: "inho", completa: "gatinho" },
+  { base: "cas", correta: "inha", completa: "casinha" },
+  { base: "livr", correta: "inho", completa: "livrinho" },
+  { base: "flor", correta: "zinha", completa: "florzinha" },
+  { base: "car", correta: "rinho", completa: "carrinho" },
+  { base: "men", correta: "ininho", completa: "menininho" },
+  { base: "pão", correta: "zinho", completa: "pãozinho" },
+  { base: "sol", correta: "zinho", completa: "solzinho" },
+  { base: "cachorr", correta: "inho", completa: "cachorrinho" },
+  { base: "col", correta: "herzinha", completa: "colherzinha" }
+];
+
+let faseAtual = 0;
+let pontos = 0;
+let tempoRestante = 20;
+let cronometro;
+
+const baseDiv = document.getElementById("base");
+const encaixe = document.getElementById("encaixe");
+const feedback = document.getElementById("feedback");
+const opcoes = document.getElementById("opcoes");
+const proximaBtn = document.getElementById("proxima");
+const faseDiv = document.getElementById("fase");
+const placarDiv = document.getElementById("placar");
+const tempoBarra = document.getElementById("tempo");
+
+function embaralhar(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function iniciarCronometro() {
+  tempoRestante = 20;
+  tempoBarra.style.width = "100%";
+
+  cronometro = setInterval(() => {
+    tempoRestante--;
+    tempoBarra.style.width = (tempoRestante * 5) + "%";
+
+    if (tempoRestante <= 0) {
+      clearInterval(cronometro);
+      tempoEsgotado();
+    }
+  }, 1000);
+}
+
+function tempoEsgotado() {
+  feedback.textContent = "⏰ Tempo esgotado!";
+  feedback.style.color = "red";
+  encaixe.classList.add("errado");
+  proximaBtn.style.display = "inline-block";
+}
+
+function carregarFase() {
+  clearInterval(cronometro);
+  encaixe.classList.remove("correto", "errado");
+
+  const fase = fases[faseAtual];
+  baseDiv.textContent = fase.base + "___";
+  feedback.textContent = "";
+  encaixe.textContent = "Arraste aqui";
+  proximaBtn.style.display = "none";
+  faseDiv.textContent = `Fase ${faseAtual + 1}/10`;
+  placarDiv.textContent = `⭐ ${pontos}`;
+  opcoes.innerHTML = "";
+
+  let sufixos = embaralhar([fase.correta, "ão", "ona"]);
+
+  sufixos.forEach(suf => {
+    const div = document.createElement("div");
+    div.className = "sufixo";
+    div.textContent = suf;
+    div.draggable = true;
+
+    div.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text", suf);
+    });
+
+    opcoes.appendChild(div);
+  });
+
+  iniciarCronometro();
+}
+
+encaixe.addEventListener("dragover", e => e.preventDefault());
+
+encaixe.addEventListener("drop", e => {
+  const sufixo = e.dataTransfer.getData("text");
+  const fase = fases[faseAtual];
+
+  if (sufixo === fase.correta) {
+    clearInterval(cronometro);
+    pontos++;
+    placarDiv.textContent = `⭐ ${pontos}`;
+    feedback.textContent = "✅ Acertou! " + fase.completa;
+    feedback.style.color = "green";
+    baseDiv.textContent = fase.completa;
+    encaixe.classList.add("correto");
+    proximaBtn.style.display = "inline-block";
+  } else {
+    feedback.textContent = "❌ Tente novamente!";
+    encaixe.classList.add("errado");
+    setTimeout(() => encaixe.classList.remove("errado"), 500);
+  }
+});
+
+proximaBtn.addEventListener("click", () => {
+  faseAtual++;
+  if (faseAtual < fases.length) {
+    carregarFase();
+  } else {
+    clearInterval(cronometro);
+    document.getElementById("game").innerHTML = `
+      <h1>🏆 Fim de Jogo!</h1>
+      <h2>Você fez ${pontos} de 10 pontos!</h2>
+      <button onclick="location.reload()">Jogar Novamente</button>
+    `;
+  }
+});
+
+carregarFase();
+</script>
+
+</body>
+</html>
